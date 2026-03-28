@@ -134,9 +134,9 @@ const defaultGoals: TravelGoal[] = [
     returnDate: "2026-09-28",
     travelers: 2,
     estimatedCost: 3800,
-    pointsNeeded: 90000,
-    currentPoints: 87450,
-    status: "on-track",
+    pointsNeeded: 50000,
+    currentPoints: 253850,
+    status: "ready",
   },
   {
     id: "2",
@@ -146,8 +146,8 @@ const defaultGoals: TravelGoal[] = [
     travelers: 2,
     estimatedCost: 8200,
     pointsNeeded: 200000,
-    currentPoints: 253850,
-    status: "ready",
+    currentPoints: 87450,
+    status: "on-track",
   },
 ];
 
