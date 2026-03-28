@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
+  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -15,49 +15,64 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CardDisplay } from "@/components/CardDisplay";
-import { GoalCard } from "@/components/GoalCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import SmartPaySheet from "@/components/SmartPaySheet";
+import TripDetailSheet from "@/components/TripDetailSheet";
 import Colors from "@/constants/colors";
-import { useApp } from "@/context/AppContext";
+import { useApp, type TravelGoal } from "@/context/AppContext";
 
 const C = Colors.light;
-const { width } = Dimensions.get("window");
+
+const DEST_IMAGES: Record<string, string> = {
+  "Tokyo, Japan": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=400&q=80",
+  "Paris, France": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=400&q=80",
+  "Maldives": "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=400&q=80",
+  "Bali, Indonesia": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=400&q=80",
+  "Rome, Italy": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=400&q=80",
+  "New York, USA": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=400&q=80",
+};
+
+function getDestImage(dest: string): string | undefined {
+  const match = Object.keys(DEST_IMAGES).find(k =>
+    dest.toLowerCase().includes(k.split(",")[0].toLowerCase())
+  );
+  return match ? DEST_IMAGES[match] : undefined;
+}
 
 const AI_NOTIFICATIONS = [
   {
     id: "n1",
     icon: "trending-up" as const,
-    title: "30% Transfer Bonus — Act Now!",
-    body: "Chase is offering a 30% bonus to United MileagePlus. Transfer 50K pts → 65K miles. Perfect for your Tokyo trip.",
-    action: "View Transfer",
+    title: "30% Transfer Bonus",
+    body: "Chase → United MileagePlus. Transfer 50K pts for 65K miles. Perfect for Tokyo.",
+    action: "View Deal",
     route: "/(tabs)/deals" as const,
-    color: C.navy,
+    accent: C.navy,
   },
   {
     id: "n2",
     icon: "star" as const,
-    title: "Maldives Deal Alert!",
-    body: "Amex Platinum has 5x points on Emirates flights this week. Book now and earn 41,000 pts toward your Maldives goal.",
+    title: "Maldives Deal Alert",
+    body: "Amex Platinum: 5x on Emirates this week. Earn 41K pts toward your Maldives goal.",
     action: "Book Flights",
     route: "/(tabs)/travel" as const,
-    color: C.gold,
+    accent: "#D4AF37",
   },
   {
     id: "n3",
-    icon: "zap" as const,
-    title: "You're Ready for Maldives!",
-    body: "Your 253,850 pts exceeds the 200,000 needed. Redeem through Amex Travel for maximum value.",
+    icon: "check-circle" as const,
+    title: "You're Ready to Book",
+    body: "253,850 pts exceeds the 200K needed for Maldives. Redeem through Amex Travel.",
     action: "Redeem Now",
     route: "/(tabs)/travel" as const,
-    color: C.green,
+    accent: C.green,
   },
 ];
 
 function AiNotificationBanner() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
   const isWeb = Platform.OS === "web";
 
   const active = AI_NOTIFICATIONS.filter(n => !dismissed.has(n.id));
@@ -67,32 +82,38 @@ function AiNotificationBanner() {
     if (active.length === 0) return;
     const timer = setInterval(() => {
       Animated.sequence([
-        Animated.timing(slideAnim, { toValue: -10, duration: 150, useNativeDriver: !isWeb }),
-        Animated.timing(slideAnim, { toValue: 0, duration: 200, useNativeDriver: !isWeb }),
+        Animated.timing(fadeAnim, { toValue: 0, duration: 200, useNativeDriver: !isWeb }),
+        Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: !isWeb }),
       ]).start();
       setCurrentIndex(i => (i + 1) % active.length);
-    }, 8000);
+    }, 7000);
     return () => clearInterval(timer);
   }, [active.length]);
 
   if (!notif || active.length === 0) return null;
 
   return (
-    <Animated.View style={[styles.notifBanner, { transform: [{ translateY: slideAnim }] }]}>
-      <View style={[styles.notifIconWrap, { backgroundColor: notif.color + "18" }]}>
-        <Feather name={notif.icon} size={16} color={notif.color} />
+    <Animated.View style={[styles.notifBanner, { opacity: fadeAnim }]}>
+      <View style={[styles.notifAccent, { backgroundColor: notif.accent }]} />
+      <View style={[styles.notifIconWrap, { backgroundColor: notif.accent + "15" }]}>
+        <Feather name={notif.icon} size={15} color={notif.accent} />
       </View>
-      <View style={styles.notifContent}>
-        <Text style={styles.notifTitle} numberOfLines={1}>{notif.title}</Text>
+      <View style={styles.notifText}>
+        <View style={styles.notifLabelRow}>
+          <Text style={styles.notifAiLabel}>AI Alert</Text>
+          <Text style={styles.notifIndicator}>
+            {active.map((_, i) => i === currentIndex % active.length ? "●" : "○").join(" ")}
+          </Text>
+        </View>
+        <Text style={styles.notifTitle}>{notif.title}</Text>
         <Text style={styles.notifBody} numberOfLines={2}>{notif.body}</Text>
         <TouchableOpacity onPress={() => router.push(notif.route)}>
-          <Text style={[styles.notifAction, { color: notif.color }]}>{notif.action} →</Text>
+          <Text style={[styles.notifAction, { color: notif.accent }]}>{notif.action} →</Text>
         </TouchableOpacity>
       </View>
       <TouchableOpacity
-        style={styles.notifDismiss}
         onPress={() => setDismissed(prev => new Set([...prev, notif.id]))}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
       >
         <Feather name="x" size={14} color={C.gray400} />
       </TouchableOpacity>
@@ -100,135 +121,158 @@ function AiNotificationBanner() {
   );
 }
 
+function GoalMiniCard({ goal, onPress }: { goal: TravelGoal; onPress: () => void }) {
+  const imgUrl = getDestImage(goal.destination);
+  const progress = Math.min(1, goal.currentPoints / goal.pointsNeeded);
+  const statusColor = goal.status === "ready" ? C.green : goal.status === "on-track" ? C.navy : C.orange;
+
+  return (
+    <TouchableOpacity style={styles.miniGoalCard} onPress={onPress} activeOpacity={0.88}>
+      <View style={styles.miniGoalImg}>
+        {imgUrl ? (
+          <Image source={{ uri: imgUrl }} style={styles.miniGoalImage} resizeMode="cover" />
+        ) : (
+          <LinearGradient colors={[C.navy, "#1a3a6e"]} style={styles.miniGoalImage} />
+        )}
+      </View>
+      <View style={styles.miniGoalInfo}>
+        <Text style={styles.miniGoalDest} numberOfLines={1}>{goal.destination}</Text>
+        <View style={styles.miniGoalBar}>
+          <View style={[styles.miniGoalFill, { width: `${Math.round(progress * 100)}%` as any, backgroundColor: statusColor }]} />
+        </View>
+        <Text style={styles.miniGoalPct}>{Math.round(progress * 100)}% of {(goal.pointsNeeded / 1000).toFixed(0)}K pts</Text>
+      </View>
+      <Feather name="chevron-right" size={14} color={C.gray400} />
+    </TouchableOpacity>
+  );
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { cards, goals, totalPoints, totalValue } = useApp();
   const [smartPayVisible, setSmartPayVisible] = useState(false);
+  const [selectedGoal, setSelectedGoal] = useState<TravelGoal | null>(null);
 
   const topCard = cards[0];
   const topPaddingWeb = Platform.OS === "web" ? 67 : 0;
 
   return (
     <>
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + topPaddingWeb + 16, paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 0) + 100 }
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Good morning,</Text>
-          <Text style={styles.userName}>Traveler</Text>
-        </View>
-        <TouchableOpacity style={styles.notifBtn}>
-          <Feather name="bell" size={22} color={C.gray700} />
-          <View style={styles.notifDot} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Total Points Hero */}
-      <View style={styles.heroCard}>
-        <View style={styles.heroLeft}>
-          <Text style={styles.heroLabel}>Total Points Value</Text>
-          <Text style={styles.heroValue}>${totalValue.toLocaleString()}</Text>
-          <Text style={styles.heroSub}>{totalPoints.toLocaleString()} pts across {cards.length} cards</Text>
-        </View>
-        <View style={styles.heroRight}>
-          <Feather name="trending-up" size={32} color={C.gold} />
-        </View>
-      </View>
-
-      {/* Quick Stats */}
-      <View style={styles.statsRow}>
-        <View style={[styles.statCard, { backgroundColor: C.navy + "08" }]}>
-          <Feather name="credit-card" size={20} color={C.navy} />
-          <Text style={styles.statValue}>{cards.length}</Text>
-          <Text style={styles.statLabel}>Cards</Text>
-        </View>
-        <View style={[styles.statCard, { backgroundColor: C.gold + "12" }]}>
-          <Feather name="map-pin" size={20} color={C.gold} />
-          <Text style={styles.statValue}>{goals.length}</Text>
-          <Text style={styles.statLabel}>Goals</Text>
-        </View>
-        <View style={[styles.statCard, { backgroundColor: C.green + "10" }]}>
-          <Feather name="star" size={20} color={C.green} />
-          <Text style={styles.statValue}>{Math.round(totalPoints / 1000)}K</Text>
-          <Text style={styles.statLabel}>Total Pts</Text>
-        </View>
-      </View>
-
-      {/* Smart Pay Button */}
-      <Pressable
-        style={styles.smartPayBtn}
-        onPress={() => setSmartPayVisible(true)}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + topPaddingWeb + 16, paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 0) + 100 },
+        ]}
+        showsVerticalScrollIndicator={false}
       >
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Good morning</Text>
+            <Text style={styles.userName}>Traveler</Text>
+          </View>
+          <View style={styles.headerRight}>
+            <TouchableOpacity style={styles.notifBtn}>
+              <Feather name="bell" size={20} color={C.gray700} />
+              <View style={styles.notifDot} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Hero Points Card */}
         <LinearGradient
-          colors={[C.navy, "#1a3a6e"]}
+          colors={[C.navy, "#0f2550"]}
           start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.smartPayGradient}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
         >
+          <View>
+            <Text style={styles.heroLabel}>Total Rewards Value</Text>
+            <Text style={styles.heroValue}>${totalValue.toLocaleString()}</Text>
+            <Text style={styles.heroSub}>{totalPoints.toLocaleString()} pts · {cards.length} cards</Text>
+          </View>
+          <View style={styles.heroStats}>
+            <View style={styles.heroStatItem}>
+              <Text style={styles.heroStatNum}>{goals.length}</Text>
+              <Text style={styles.heroStatLbl}>Goals</Text>
+            </View>
+            <View style={styles.heroStatDivider} />
+            <View style={styles.heroStatItem}>
+              <Text style={styles.heroStatNum}>${Math.round(totalPoints * 0.017 / 1000)}K</Text>
+              <Text style={styles.heroStatLbl}>Est. Value</Text>
+            </View>
+            <View style={styles.heroStatDivider} />
+            <View style={styles.heroStatItem}>
+              <Text style={styles.heroStatNum}>{cards.length}</Text>
+              <Text style={styles.heroStatLbl}>Cards</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        {/* Smart Pay */}
+        <Pressable style={styles.smartPayBtn} onPress={() => setSmartPayVisible(true)}>
           <View style={styles.smartPayLeft}>
             <View style={styles.smartPayIcon}>
-              <Feather name="zap" size={20} color={C.gold} />
+              <Feather name="zap" size={18} color={C.gold} />
             </View>
             <View>
               <Text style={styles.smartPayTitle}>Smart Pay</Text>
-              <Text style={styles.smartPaySub}>Auto-picks best card for max points</Text>
+              <Text style={styles.smartPaySub}>Picks the best card for any purchase</Text>
             </View>
           </View>
-          <View style={styles.smartPayArrow}>
-            <Feather name="chevron-up" size={20} color="rgba(255,255,255,0.6)" />
+          <View style={styles.smartPayChevron}>
+            <Feather name="chevron-right" size={18} color={C.gray400} />
           </View>
-        </LinearGradient>
-      </Pressable>
+        </Pressable>
 
-      {/* AI Notification Banner */}
-      <AiNotificationBanner />
+        {/* AI Notification */}
+        <View style={styles.notifSection}>
+          <AiNotificationBanner />
+        </View>
 
-      {/* Top Card */}
-      {topCard && (
-        <>
-          <SectionHeader
-            title="Best Card to Use"
-            action="All Cards"
-            onAction={() => router.push("/(tabs)/cards")}
-          />
-          <View style={{ paddingHorizontal: 24, marginBottom: 24 }}>
-            <CardDisplay card={topCard} />
-            <View style={styles.recBadge}>
-              <Feather name="star" size={12} color={C.gold} />
-              <Text style={styles.recText}>Best for travel purchases today — 3x points</Text>
+        {/* Best Card */}
+        {topCard && (
+          <>
+            <SectionHeader title="Featured Card" action="All Cards" onAction={() => router.push("/(tabs)/cards")} />
+            <View style={styles.cardSection}>
+              <CardDisplay card={topCard} />
+              <View style={styles.cardBadge}>
+                <View style={styles.cardBadgeDot} />
+                <Text style={styles.cardBadgeText}>Best for travel today · 3x points</Text>
+              </View>
             </View>
-          </View>
-        </>
-      )}
+          </>
+        )}
 
-      {/* Travel Goals */}
-      {goals.length > 0 && (
-        <>
-          <SectionHeader
-            title="Travel Goals"
-            action="See All"
-            onAction={() => router.push("/(tabs)/travel")}
-          />
-          <View style={{ paddingHorizontal: 24 }}>
-            {goals.slice(0, 2).map(goal => (
-              <GoalCard key={goal.id} goal={goal} onPress={() => router.push("/(tabs)/travel")} />
-            ))}
-          </View>
-        </>
-      )}
-    </ScrollView>
-    <SmartPaySheet
-      visible={smartPayVisible}
-      onClose={() => setSmartPayVisible(false)}
-      cards={cards}
-    />
+        {/* Travel Goals */}
+        {goals.length > 0 && (
+          <>
+            <SectionHeader title="Travel Goals" action="See All" onAction={() => router.push("/(tabs)/travel")} />
+            <View style={styles.goalsSection}>
+              {goals.slice(0, 2).map(goal => (
+                <GoalMiniCard
+                  key={goal.id}
+                  goal={goal}
+                  onPress={() => setSelectedGoal(goal)}
+                />
+              ))}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      <SmartPaySheet
+        visible={smartPayVisible}
+        onClose={() => setSmartPayVisible(false)}
+        cards={cards}
+      />
+
+      <TripDetailSheet
+        goal={selectedGoal}
+        cards={cards}
+        onClose={() => setSelectedGoal(null)}
+      />
     </>
   );
 }
@@ -240,23 +284,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
-    marginBottom: 20,
+    paddingHorizontal: 22,
+    marginBottom: 18,
   },
   greeting: {
     fontFamily: "Inter_400Regular",
-    fontSize: 14,
+    fontSize: 13,
     color: C.gray500,
+    letterSpacing: 0.2,
   },
   userName: {
     fontFamily: "Inter_700Bold",
-    fontSize: 28,
+    fontSize: 26,
     color: C.gray900,
+    letterSpacing: -0.5,
   },
+  headerRight: { flexDirection: "row", gap: 10, alignItems: "center" },
   notifBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: C.white,
     alignItems: "center",
     justifyContent: "center",
@@ -266,136 +313,108 @@ const styles = StyleSheet.create({
   },
   notifDot: {
     position: "absolute",
-    top: 10,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: C.red,
+    top: 9,
+    right: 9,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: "#EF4444",
     borderWidth: 1.5,
     borderColor: C.white,
   },
   heroCard: {
-    marginHorizontal: 24,
-    marginBottom: 16,
-    backgroundColor: C.navy,
-    borderRadius: 22,
-    padding: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    overflow: "hidden",
+    marginHorizontal: 22,
+    borderRadius: 24,
+    padding: 22,
+    marginBottom: 14,
+    gap: 18,
     ...Platform.select({
-      ios: { shadowColor: C.navy, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 20 },
+      ios: { shadowColor: C.navy, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 20 },
       android: { elevation: 8 },
-      web: { boxShadow: "0 8px 32px rgba(10,22,40,0.35)" },
+      web: { boxShadow: "0 8px 32px rgba(10,22,40,0.3)" },
     }),
-  },
-  heroLeft: { flex: 1 },
-  heroRight: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    alignItems: "center",
-    justifyContent: "center",
   },
   heroLabel: {
     fontFamily: "Inter_400Regular",
-    fontSize: 13,
-    color: "rgba(255,255,255,0.6)",
-    letterSpacing: 0.5,
-    marginBottom: 4,
+    fontSize: 12,
+    color: "rgba(255,255,255,0.55)",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginBottom: 6,
   },
   heroValue: {
     fontFamily: "Inter_700Bold",
-    fontSize: 36,
+    fontSize: 38,
     color: C.white,
+    letterSpacing: -1,
   },
   heroSub: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
-    color: "rgba(255,255,255,0.5)",
-    marginTop: 4,
+    color: "rgba(255,255,255,0.45)",
+    marginTop: 3,
   },
-  statsRow: {
+  heroStats: {
     flexDirection: "row",
-    paddingHorizontal: 24,
-    gap: 10,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderRadius: 14,
     padding: 14,
-    alignItems: "center",
-    gap: 4,
   },
-  statValue: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 22,
-    color: C.gray900,
-  },
-  statLabel: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 12,
-    color: C.gray500,
-  },
+  heroStatItem: { flex: 1, alignItems: "center" },
+  heroStatNum: { fontFamily: "Inter_700Bold", fontSize: 20, color: C.white },
+  heroStatLbl: { fontFamily: "Inter_400Regular", fontSize: 11, color: "rgba(255,255,255,0.5)", marginTop: 2 },
+  heroStatDivider: { width: 1, height: "100%", backgroundColor: "rgba(255,255,255,0.1)" },
   smartPayBtn: {
-    marginHorizontal: 24,
-    marginBottom: 16,
-    borderRadius: 20,
-    overflow: "hidden",
-    ...Platform.select({
-      ios: { shadowColor: C.navy, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 16 },
-      android: { elevation: 6 },
-      web: { boxShadow: "0 6px 24px rgba(10,22,40,0.3)" },
-    }),
-  },
-  smartPayGradient: {
+    marginHorizontal: 22,
+    marginBottom: 14,
+    backgroundColor: C.white,
+    borderRadius: 18,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 18,
+    borderWidth: 1,
+    borderColor: C.gray100,
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 10 },
+      android: { elevation: 2 },
+      web: { boxShadow: "0 2px 12px rgba(0,0,0,0.05)" },
+    }),
   },
-  smartPayLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
+  smartPayLeft: { flexDirection: "row", alignItems: "center", gap: 14 },
   smartPayIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.1)",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: C.navy,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: C.gold + "44",
   },
   smartPayTitle: {
     fontFamily: "Inter_700Bold",
-    fontSize: 17,
-    color: C.white,
+    fontSize: 16,
+    color: C.gray900,
   },
   smartPaySub: {
     fontFamily: "Inter_400Regular",
     fontSize: 12,
-    color: "rgba(255,255,255,0.6)",
-    marginTop: 2,
+    color: C.gray500,
+    marginTop: 1,
   },
-  smartPayArrow: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.08)",
+  smartPayChevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: C.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
+  notifSection: {
+    marginBottom: 8,
+  },
   notifBanner: {
-    marginHorizontal: 24,
-    marginBottom: 20,
+    marginHorizontal: 22,
+    marginBottom: 6,
     backgroundColor: C.white,
     borderRadius: 18,
     padding: 16,
@@ -404,24 +423,44 @@ const styles = StyleSheet.create({
     gap: 12,
     borderWidth: 1,
     borderColor: C.gray100,
+    overflow: "hidden",
     ...Platform.select({
-      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12 },
-      android: { elevation: 3 },
-      web: { boxShadow: "0 4px 16px rgba(0,0,0,0.08)" },
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10 },
+      android: { elevation: 2 },
+      web: { boxShadow: "0 2px 12px rgba(0,0,0,0.06)" },
     }),
   },
+  notifAccent: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    borderRadius: 2,
+  },
   notifIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-    marginTop: 2,
+    marginLeft: 8,
   },
-  notifContent: {
-    flex: 1,
-    gap: 3,
+  notifText: { flex: 1, gap: 2 },
+  notifLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  notifAiLabel: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 10,
+    color: C.gray400,
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
+  notifIndicator: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 9,
+    color: C.gray200,
+    letterSpacing: 2,
   },
   notifTitle: {
     fontFamily: "Inter_700Bold",
@@ -432,31 +471,88 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     fontSize: 12,
     color: C.gray500,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   notifAction: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 12,
     marginTop: 4,
   },
-  notifDismiss: {
-    padding: 4,
-    flexShrink: 0,
+  cardSection: {
+    paddingHorizontal: 22,
+    marginBottom: 22,
   },
-  recBadge: {
+  cardBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    gap: 7,
+    marginTop: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     backgroundColor: C.gold + "12",
     borderRadius: 10,
+    alignSelf: "flex-start",
   },
-  recText: {
+  cardBadgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: C.gold,
+  },
+  cardBadgeText: {
     fontFamily: "Inter_500Medium",
-    fontSize: 13,
+    fontSize: 12,
     color: C.gray700,
-    flex: 1,
+  },
+  goalsSection: {
+    paddingHorizontal: 22,
+    gap: 10,
+    marginBottom: 10,
+  },
+  miniGoalCard: {
+    backgroundColor: C.white,
+    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: C.gray100,
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 6 },
+      android: { elevation: 1 },
+      web: { boxShadow: "0 1px 8px rgba(0,0,0,0.04)" },
+    }),
+  },
+  miniGoalImg: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  miniGoalImage: {
+    width: "100%",
+    height: "100%",
+  },
+  miniGoalInfo: { flex: 1, gap: 5 },
+  miniGoalDest: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 14,
+    color: C.gray900,
+  },
+  miniGoalBar: {
+    height: 3,
+    backgroundColor: C.gray100,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  miniGoalFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
+  miniGoalPct: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    color: C.gray500,
   },
 });

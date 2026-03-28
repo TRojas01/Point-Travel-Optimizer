@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import {
+  Image,
   Linking,
   Modal,
   Platform,
@@ -33,13 +34,28 @@ const BOOKING_URLS: Record<string, string> = {
   "New York, USA": "https://www.google.com/travel/flights?q=flights+to+new+york",
 };
 
+const DEST_IMAGES: Record<string, string> = {
+  "Tokyo, Japan": "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800&q=80",
+  "Paris, France": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80",
+  "Maldives": "https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800&q=80",
+  "Bali, Indonesia": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=80",
+  "Rome, Italy": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&q=80",
+  "New York, USA": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=800&q=80",
+};
+
+function getDestImage(destination: string): string | undefined {
+  const match = Object.keys(DEST_IMAGES).find(k =>
+    destination.toLowerCase().includes(k.split(",")[0].toLowerCase())
+  );
+  return match ? DEST_IMAGES[match] : undefined;
+}
+
 function getBookingUrl(destination: string): string {
   const match = Object.keys(BOOKING_URLS).find(k =>
     destination.toLowerCase().includes(k.toLowerCase())
   );
   if (match) return BOOKING_URLS[match];
-  const encoded = encodeURIComponent(`flights to ${destination}`);
-  return `https://www.google.com/travel/flights?q=${encoded}`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights to ${destination}`)}`;
 }
 
 interface CardRank {
@@ -81,98 +97,91 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
   const depDate = new Date(goal.departureDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const retDate = new Date(goal.returnDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const bookingUrl = getBookingUrl(goal.destination);
+  const destImgUrl = getDestImage(goal.destination);
+
+  const statusLabel = goal.status === "ready" ? "Ready to Book" : goal.status === "on-track" ? "On Track" : "Planning";
+  const statusColor = goal.status === "ready" ? C.green : goal.status === "on-track" ? C.navy : C.orange;
 
   async function handleBook() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const supported = await Linking.canOpenURL(bookingUrl);
-    if (supported || isWeb) {
-      await Linking.openURL(bookingUrl);
-    }
+    if (supported || isWeb) await Linking.openURL(bookingUrl);
   }
-
-  const statusColors = {
-    planning: C.orange,
-    "on-track": C.navy,
-    ready: C.green,
-  };
 
   return (
     <Modal visible={!!goal} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={[styles.container, { paddingBottom: insets.bottom + (isWeb ? 34 : 0) }]}>
-        {/* Handle bar */}
-        <View style={styles.handle} />
+        <ScrollView showsVerticalScrollIndicator={false} bounces contentContainerStyle={styles.scrollContent}>
 
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={onClose} style={styles.backBtn}>
-            <Feather name="x" size={20} color={C.gray700} />
-          </Pressable>
-          <Text style={styles.headerTitle}>Trip Details</Text>
-          <View style={{ width: 44 }} />
-        </View>
+          {/* Hero photo */}
+          <View style={styles.heroWrap}>
+            {destImgUrl ? (
+              <Image source={{ uri: destImgUrl }} style={styles.heroImage} resizeMode="cover" />
+            ) : (
+              <LinearGradient colors={[C.navy, "#1a3a6e"]} style={styles.heroImage} />
+            )}
+            <LinearGradient
+              colors={["rgba(0,0,0,0.0)", "rgba(0,0,0,0.65)"]}
+              style={StyleSheet.absoluteFillObject}
+            />
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          {/* Destination Hero */}
-          <LinearGradient
-            colors={[C.navy, "#1a3a6e"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
-            <View style={styles.heroTop}>
-              <View style={[styles.statusDot, { backgroundColor: statusColors[goal.status] }]} />
-              <Text style={styles.statusText}>
-                {goal.status === "ready" ? "Ready to Book!" : goal.status === "on-track" ? "On Track" : "Planning"}
-              </Text>
-            </View>
-            <Text style={styles.heroDestination}>{goal.destination}</Text>
-            <View style={styles.heroMeta}>
-              <View style={styles.heroMetaItem}>
-                <Feather name="calendar" size={13} color="rgba(255,255,255,0.7)" />
+            {/* Close button */}
+            <Pressable onPress={onClose} style={styles.heroClose}>
+              <Feather name="x" size={18} color={C.white} />
+            </Pressable>
+
+            {/* Text at bottom of hero */}
+            <View style={styles.heroText}>
+              <View style={[styles.statusPill, { backgroundColor: statusColor }]}>
+                <Text style={styles.statusPillText}>{statusLabel}</Text>
+              </View>
+              <Text style={styles.heroTitle}>{goal.destination}</Text>
+              <View style={styles.heroMeta}>
+                <Feather name="calendar" size={12} color="rgba(255,255,255,0.75)" />
                 <Text style={styles.heroMetaText}>{depDate}</Text>
-              </View>
-              <View style={styles.heroDivider} />
-              <View style={styles.heroMetaItem}>
-                <Feather name="users" size={13} color="rgba(255,255,255,0.7)" />
+                <View style={styles.metaDot} />
+                <Feather name="users" size={12} color="rgba(255,255,255,0.75)" />
                 <Text style={styles.heroMetaText}>{goal.travelers} travelers</Text>
-              </View>
-              <View style={styles.heroDivider} />
-              <View style={styles.heroMetaItem}>
-                <Feather name="dollar-sign" size={13} color="rgba(255,255,255,0.7)" />
+                <View style={styles.metaDot} />
+                <Feather name="dollar-sign" size={12} color="rgba(255,255,255,0.75)" />
                 <Text style={styles.heroMetaText}>${goal.estimatedCost.toLocaleString()}</Text>
               </View>
             </View>
+          </View>
 
-            {/* Progress */}
-            <View style={styles.progressSection}>
-              <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>Points Progress</Text>
-                <Text style={styles.progressPct}>{Math.round(progress * 100)}%</Text>
-              </View>
-              <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` as any }]} />
-              </View>
-              <View style={styles.progressFooter}>
-                <Text style={styles.progressCurrent}>{goal.currentPoints.toLocaleString()} pts</Text>
-                <Text style={styles.progressNeeded}>/ {goal.pointsNeeded.toLocaleString()} needed</Text>
-              </View>
+          {/* Progress strip */}
+          <View style={styles.progressStrip}>
+            <View style={styles.progressInfo}>
+              <Text style={styles.progressLabel}>Points Progress</Text>
+              <Text style={styles.progressVal}>{goal.currentPoints.toLocaleString()} / {goal.pointsNeeded.toLocaleString()}</Text>
             </View>
-          </LinearGradient>
+            <View style={styles.progressBar}>
+              <View style={[styles.progressFill, {
+                width: `${Math.round(progress * 100)}%` as any,
+                backgroundColor: progress >= 1 ? C.green : C.navy,
+              }]} />
+            </View>
+            <Text style={styles.progressPct}>{Math.round(progress * 100)}% complete</Text>
+          </View>
 
-          {/* Best Card to Book With */}
-          <View style={styles.section}>
+          {/* Body sections */}
+          <View style={styles.body}>
+
+            {/* Best card recommendation */}
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionTitle}>Best Card to Book With</Text>
-              <View style={styles.goldBadge}>
-                <Feather name="zap" size={11} color={C.navy} />
-                <Text style={styles.goldBadgeText}>AI Recommended</Text>
+              <View style={styles.aiBadge}>
+                <Feather name="zap" size={10} color={C.gold} />
+                <Text style={styles.aiBadgeText}>AI Pick</Text>
               </View>
             </View>
 
             {best && (
-              <View style={[styles.bestCardBox, { borderColor: (best.card.gradients ?? [best.card.color])[0] + "33" }]}>
+              <View style={styles.bestCardBox}>
                 <LinearGradient
-                  colors={best.card.gradients ? [best.card.gradients[0], best.card.gradients[best.card.gradients.length - 1]] : [best.card.color, best.card.color]}
+                  colors={best.card.gradients
+                    ? [best.card.gradients[0], best.card.gradients[best.card.gradients.length - 1]]
+                    : [best.card.color, best.card.color]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                   style={styles.bestCardVisual}
@@ -181,100 +190,86 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
                   <Text style={styles.bestCardName}>{best.card.name}</Text>
                   <Text style={styles.bestCardLast}>•••• {best.card.lastFour}</Text>
                 </LinearGradient>
+
                 <View style={styles.bestCardStats}>
                   <View style={styles.statItem}>
                     <Text style={styles.statNum}>+{best.pointsEarned.toLocaleString()}</Text>
-                    <Text style={styles.statLbl}>Points Earned</Text>
+                    <Text style={styles.statLbl}>Points</Text>
                   </View>
                   <View style={styles.statDivider} />
                   <View style={styles.statItem}>
-                    <Text style={[styles.statNum, { color: C.gold }]}>${best.cashValue.toFixed(2)}</Text>
-                    <Text style={styles.statLbl}>Cash Value</Text>
+                    <Text style={[styles.statNum, { color: C.gold }]}>${best.cashValue.toFixed(0)}</Text>
+                    <Text style={styles.statLbl}>Value</Text>
                   </View>
                   <View style={styles.statDivider} />
                   <View style={styles.statItem}>
                     <Text style={styles.statNum}>{best.multiplier}x</Text>
-                    <Text style={styles.statLbl}>On Travel</Text>
+                    <Text style={styles.statLbl}>Travel</Text>
                   </View>
                 </View>
+
                 <Text style={styles.bestCardNote}>
-                  Using your {best.card.issuer} {best.card.name} earns {best.multiplier}x {best.card.pointsProgram} points on travel bookings — ${best.cashValue.toFixed(2)} in value on this trip.
+                  Earn {best.multiplier}x {best.card.pointsProgram} on this booking — ${best.cashValue.toFixed(2)} in rewards value.
                 </Text>
               </View>
             )}
-          </View>
 
-          {/* All Cards Ranked */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>All Cards — Points Breakdown</Text>
-            <Text style={styles.sectionSubtitle}>Ranked by value earned on ${goal.estimatedCost.toLocaleString()} travel spend</Text>
+            {/* All cards ranked */}
+            <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Card Comparison</Text>
+            <Text style={styles.sectionSub}>All cards ranked by value on ${goal.estimatedCost.toLocaleString()} travel spend</Text>
             <View style={styles.cardList}>
               {ranked.map((r, i) => (
-                <View key={r.card.id} style={[styles.cardRow, i === 0 && styles.cardRowBest]}>
-                  <View style={[styles.rankCircle, i === 0 && styles.rankCircleBest]}>
-                    <Text style={[styles.rankText, i === 0 && styles.rankTextBest]}>#{r.rank}</Text>
+                <View key={r.card.id} style={[styles.cardRow, i === 0 && styles.cardRowTop]}>
+                  <View style={[styles.rankBubble, i === 0 && styles.rankBubbleTop]}>
+                    <Text style={[styles.rankNum, i === 0 && styles.rankNumTop]}>{r.rank}</Text>
                   </View>
                   <View style={[styles.cardDot, { backgroundColor: (r.card.gradients ?? [r.card.color])[0] }]} />
                   <View style={styles.cardRowInfo}>
                     <Text style={styles.cardRowName}>{r.card.issuer} {r.card.name}</Text>
-                    <Text style={styles.cardRowSub}>
-                      {r.multiplier}x travel → {r.pointsEarned.toLocaleString()} {r.card.pointsProgram} pts
-                    </Text>
+                    <Text style={styles.cardRowSub}>{r.multiplier}x → {r.pointsEarned.toLocaleString()} pts</Text>
                   </View>
                   <View style={styles.cardRowRight}>
-                    <Text style={[styles.cardRowValue, i === 0 && { color: C.gold }]}>
-                      ${r.cashValue.toFixed(2)}
-                    </Text>
-                    {i === 0 && <Text style={styles.bestLabel}>BEST</Text>}
+                    <Text style={[styles.cardRowVal, i === 0 && { color: C.gold }]}>${r.cashValue.toFixed(2)}</Text>
+                    {i === 0 && <Text style={styles.bestTag}>BEST</Text>}
                   </View>
                 </View>
               ))}
             </View>
-          </View>
 
-          {/* Trip Dates */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Trip Summary</Text>
+            {/* Summary grid */}
+            <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Trip Summary</Text>
             <View style={styles.summaryGrid}>
-              <View style={styles.summaryItem}>
-                <Feather name="calendar" size={16} color={C.navy} />
-                <Text style={styles.summaryLabel}>Departs</Text>
-                <Text style={styles.summaryValue}>{depDate}</Text>
-              </View>
-              <View style={styles.summaryItem}>
-                <Feather name="calendar" size={16} color={C.navy} />
-                <Text style={styles.summaryLabel}>Returns</Text>
-                <Text style={styles.summaryValue}>{retDate}</Text>
-              </View>
-              <View style={styles.summaryItem}>
-                <Feather name="users" size={16} color={C.navy} />
-                <Text style={styles.summaryLabel}>Travelers</Text>
-                <Text style={styles.summaryValue}>{goal.travelers} people</Text>
-              </View>
-              <View style={styles.summaryItem}>
-                <Feather name="credit-card" size={16} color={C.navy} />
-                <Text style={styles.summaryLabel}>Est. Cost</Text>
-                <Text style={styles.summaryValue}>${goal.estimatedCost.toLocaleString()}</Text>
-              </View>
+              {[
+                { icon: "calendar" as const, label: "Departs", val: depDate },
+                { icon: "calendar" as const, label: "Returns", val: retDate },
+                { icon: "users" as const, label: "Travelers", val: `${goal.travelers} people` },
+                { icon: "dollar-sign" as const, label: "Est. Cost", val: `$${goal.estimatedCost.toLocaleString()}` },
+              ].map(item => (
+                <View key={item.label} style={styles.summaryItem}>
+                  <Feather name={item.icon} size={15} color={C.navy} />
+                  <Text style={styles.summaryLabel}>{item.label}</Text>
+                  <Text style={styles.summaryVal}>{item.val}</Text>
+                </View>
+              ))}
             </View>
-          </View>
 
-          {/* Book Now Button */}
-          <View style={styles.footer}>
+            {/* Book button */}
             <Pressable style={styles.bookBtn} onPress={handleBook}>
               <LinearGradient
                 colors={[C.navy, "#1a3a6e"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
-                style={styles.bookGradient}
+                style={styles.bookGrad}
               >
-                <Feather name="external-link" size={18} color={C.white} />
+                <Feather name="external-link" size={17} color={C.white} />
                 <Text style={styles.bookText}>Search Flights on Google</Text>
               </LinearGradient>
             </Pressable>
-            <Text style={styles.bookNote}>
-              Opens Google Flights • Use {best?.card.issuer} {best?.card.name} at checkout to earn {best?.multiplier}x points
-            </Text>
+            {best && (
+              <Text style={styles.bookNote}>
+                Use {best.card.issuer} {best.card.name} at checkout for {best.multiplier}x points
+              </Text>
+            )}
           </View>
         </ScrollView>
       </View>
@@ -287,176 +282,158 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: C.white,
   },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: C.gray200,
-    alignSelf: "center",
-    marginTop: 12,
-    marginBottom: 4,
+  scrollContent: {
+    paddingBottom: 32,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: C.gray100,
+  heroWrap: {
+    height: 260,
+    position: "relative",
   },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: C.gray100,
+  heroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  heroClose: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(0,0,0,0.35)",
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: {
+  heroText: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 20,
+    gap: 6,
+  },
+  statusPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    marginBottom: 2,
+  },
+  statusPillText: {
     fontFamily: "Inter_700Bold",
-    fontSize: 17,
-    color: C.gray900,
+    fontSize: 11,
+    color: C.white,
+    letterSpacing: 0.3,
   },
-  content: {
-    paddingBottom: 32,
-  },
-  hero: {
-    margin: 20,
-    borderRadius: 24,
-    padding: 24,
-    gap: 8,
-  },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 4,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  statusText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 12,
-    color: "rgba(255,255,255,0.8)",
-    letterSpacing: 0.5,
-  },
-  heroDestination: {
+  heroTitle: {
     fontFamily: "Inter_700Bold",
     fontSize: 28,
     color: C.white,
-    marginBottom: 12,
+    letterSpacing: -0.5,
   },
   heroMeta: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 20,
-  },
-  heroMetaItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+    gap: 6,
+    flexWrap: "wrap",
   },
   heroMetaText: {
     fontFamily: "Inter_400Regular",
     fontSize: 12,
-    color: "rgba(255,255,255,0.7)",
+    color: "rgba(255,255,255,0.75)",
   },
-  heroDivider: {
-    width: 1,
-    height: 12,
-    backgroundColor: "rgba(255,255,255,0.2)",
+  metaDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: "rgba(255,255,255,0.4)",
   },
-  progressSection: {},
-  progressHeader: {
+  progressStrip: {
+    backgroundColor: C.white,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: C.gray100,
+  },
+  progressInfo: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 6,
   },
   progressLabel: {
     fontFamily: "Inter_500Medium",
-    fontSize: 12,
-    color: "rgba(255,255,255,0.6)",
+    fontSize: 13,
+    color: C.gray500,
   },
-  progressPct: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 12,
-    color: C.white,
+  progressVal: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+    color: C.gray900,
   },
   progressBar: {
     height: 6,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: C.gray100,
     borderRadius: 3,
     overflow: "hidden",
-    marginBottom: 6,
   },
   progressFill: {
     height: "100%",
-    backgroundColor: C.gold,
     borderRadius: 3,
   },
-  progressFooter: {
-    flexDirection: "row",
-    gap: 4,
-  },
-  progressCurrent: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 13,
-    color: C.white,
-  },
-  progressNeeded: {
+  progressPct: {
     fontFamily: "Inter_400Regular",
-    fontSize: 13,
-    color: "rgba(255,255,255,0.5)",
+    fontSize: 12,
+    color: C.gray500,
   },
-  section: {
-    paddingHorizontal: 20,
-    marginBottom: 24,
+  body: {
+    padding: 20,
+    gap: 0,
   },
   sectionHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 14,
+    marginTop: 8,
   },
   sectionTitle: {
     fontFamily: "Inter_700Bold",
     fontSize: 17,
     color: C.gray900,
-    marginBottom: 4,
+    letterSpacing: -0.3,
+    marginTop: 20,
   },
-  sectionSubtitle: {
+  sectionSub: {
     fontFamily: "Inter_400Regular",
     fontSize: 12,
     color: C.gray500,
     marginBottom: 12,
+    marginTop: -14,
   },
-  goldBadge: {
+  aiBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: C.gold + "22",
-    paddingHorizontal: 8,
+    backgroundColor: C.gold + "18",
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: C.gold + "44",
+    borderColor: C.gold + "33",
   },
-  goldBadgeText: {
+  aiBadgeText: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 11,
-    color: C.navy,
+    color: C.gray700,
   },
   bestCardBox: {
     backgroundColor: C.gray50,
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1.5,
+    borderRadius: 18,
+    padding: 16,
     gap: 14,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: C.gray100,
   },
   bestCardVisual: {
     height: 80,
@@ -467,30 +444,27 @@ const styles = StyleSheet.create({
   bestCardIssuer: {
     fontFamily: "Inter_700Bold",
     fontSize: 8,
-    color: "rgba(255,255,255,0.6)",
+    color: "rgba(255,255,255,0.55)",
     letterSpacing: 1.5,
   },
   bestCardName: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 12,
+    fontSize: 13,
     color: C.white,
   },
   bestCardLast: {
     fontFamily: "Inter_400Regular",
     fontSize: 10,
-    color: "rgba(255,255,255,0.6)",
+    color: "rgba(255,255,255,0.55)",
   },
   bestCardStats: {
     flexDirection: "row",
     alignItems: "center",
   },
-  statItem: {
-    flex: 1,
-    alignItems: "center",
-  },
+  statItem: { flex: 1, alignItems: "center" },
   statNum: {
     fontFamily: "Inter_700Bold",
-    fontSize: 18,
+    fontSize: 20,
     color: C.navy,
   },
   statLbl: {
@@ -501,65 +475,57 @@ const styles = StyleSheet.create({
   },
   statDivider: {
     width: 1,
-    height: 36,
+    height: 32,
     backgroundColor: C.gray200,
   },
   bestCardNote: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,
-    color: C.gray600 ?? C.gray500,
-    lineHeight: 20,
+    color: C.gray500,
+    lineHeight: 19,
     backgroundColor: C.white,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: C.gray100,
   },
-  cardList: {
-    gap: 8,
-  },
+  cardList: { gap: 8, marginBottom: 24 },
   cardRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
     backgroundColor: C.white,
     borderRadius: 14,
     padding: 14,
-    gap: 10,
     borderWidth: 1,
     borderColor: C.gray100,
   },
-  cardRowBest: {
+  cardRowTop: {
     borderColor: C.gold + "44",
-    backgroundColor: C.gold + "06",
+    backgroundColor: C.gold + "05",
   },
-  rankCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  rankBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: C.gray100,
     alignItems: "center",
     justifyContent: "center",
   },
-  rankCircleBest: {
-    backgroundColor: C.navy,
-  },
-  rankText: {
+  rankBubbleTop: { backgroundColor: C.navy },
+  rankNum: {
     fontFamily: "Inter_700Bold",
     fontSize: 12,
     color: C.gray500,
   },
-  rankTextBest: {
-    color: C.white,
-  },
+  rankNumTop: { color: C.white },
   cardDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     flexShrink: 0,
   },
-  cardRowInfo: {
-    flex: 1,
-  },
+  cardRowInfo: { flex: 1 },
   cardRowName: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 13,
@@ -571,15 +537,13 @@ const styles = StyleSheet.create({
     color: C.gray500,
     marginTop: 2,
   },
-  cardRowRight: {
-    alignItems: "flex-end",
-  },
-  cardRowValue: {
+  cardRowRight: { alignItems: "flex-end" },
+  cardRowVal: {
     fontFamily: "Inter_700Bold",
     fontSize: 15,
     color: C.gray700,
   },
-  bestLabel: {
+  bestTag: {
     fontFamily: "Inter_700Bold",
     fontSize: 9,
     color: C.gold,
@@ -590,13 +554,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 10,
+    marginBottom: 24,
   },
   summaryItem: {
     width: "47%",
     backgroundColor: C.gray50,
     borderRadius: 14,
     padding: 14,
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
     borderColor: C.gray100,
   },
@@ -605,30 +570,26 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: C.gray500,
   },
-  summaryValue: {
+  summaryVal: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 13,
     color: C.gray900,
   },
-  footer: {
-    paddingHorizontal: 20,
-    gap: 10,
-  },
   bookBtn: {
-    borderRadius: 18,
+    borderRadius: 16,
     overflow: "hidden",
+    marginBottom: 10,
   },
-  bookGradient: {
+  bookGrad: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    paddingVertical: 18,
-    paddingHorizontal: 24,
+    paddingVertical: 17,
   },
   bookText: {
     fontFamily: "Inter_700Bold",
-    fontSize: 17,
+    fontSize: 16,
     color: C.white,
   },
   bookNote: {
