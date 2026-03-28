@@ -187,6 +187,13 @@ export default function HomeScreen() {
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
         >
+          {/* Decorative graphic elements */}
+          <View style={styles.decoCircleLarge} />
+          <View style={styles.decoCircleMid} />
+          <View style={styles.decoCircleSmall} />
+          <View style={styles.decoCircleAccent} />
+          <View style={styles.decoArcBottom} />
+
           <View>
             <Text style={styles.heroLabel}>Total Rewards Value</Text>
             <Text style={styles.heroValue}>${totalValue.toLocaleString()}</Text>
@@ -328,11 +335,63 @@ const styles = StyleSheet.create({
     padding: 22,
     marginBottom: 14,
     gap: 18,
+    overflow: "hidden",
     ...Platform.select({
       ios: { shadowColor: C.navy, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.3, shadowRadius: 20 },
       android: { elevation: 8 },
       web: { boxShadow: "0 8px 32px rgba(10,22,40,0.3)" },
     }),
+  },
+  decoCircleLarge: {
+    position: "absolute",
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: "#70020f",
+    opacity: 0.35,
+    top: -60,
+    right: -40,
+  },
+  decoCircleMid: {
+    position: "absolute",
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: "#a13751",
+    opacity: 0.4,
+    top: 20,
+    right: 40,
+  },
+  decoCircleSmall: {
+    position: "absolute",
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: "#fedee1",
+    opacity: 0.12,
+    top: -10,
+    right: 100,
+  },
+  decoCircleAccent: {
+    position: "absolute",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#e1c2c5",
+    opacity: 0.2,
+    top: 55,
+    right: 20,
+  },
+  decoArcBottom: {
+    position: "absolute",
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 28,
+    borderColor: "#a13751",
+    opacity: 0.18,
+    bottom: -100,
+    right: -60,
   },
   heroLabel: {
     fontFamily: "Inter_400Regular",
