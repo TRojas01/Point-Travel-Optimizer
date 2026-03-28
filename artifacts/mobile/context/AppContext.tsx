@@ -129,12 +129,12 @@ const defaultCards: CreditCard[] = [
 const defaultGoals: TravelGoal[] = [
   {
     id: "1",
-    destination: "Tokyo, Japan",
+    destination: "Paris, France",
     departureDate: "2026-09-15",
     returnDate: "2026-09-28",
     travelers: 2,
-    estimatedCost: 4800,
-    pointsNeeded: 120000,
+    estimatedCost: 3800,
+    pointsNeeded: 90000,
     currentPoints: 87450,
     status: "on-track",
   },

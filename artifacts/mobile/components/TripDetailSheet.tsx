@@ -70,14 +70,18 @@ function getAirportCode(destination: string): string | null {
 }
 
 function buildBookingUrl(goal: TravelGoal): string {
-  const iata = getAirportCode(goal.destination);
-  const dep = goal.departureDate; // YYYY-MM-DD
-  const ret = goal.returnDate;   // YYYY-MM-DD
+  const dest = goal.destination.toLowerCase();
+  const dep = goal.departureDate;
+  const ret = goal.returnDate;
   const pax = goal.travelers;
 
+  // Paris → Air France Flying Blue award booking
+  if (dest.includes("paris")) {
+    return `https://www.airfrance.us/en/common/booking/booking.do?bookingFlow=REWARD&origin=US&destination=CDG&departure=${dep}&return=${ret}&adult=${pax}&cabin=M`;
+  }
+
+  const iata = getAirportCode(goal.destination);
   if (iata) {
-    // Kayak deep-link with destination IATA code, exact dates and passenger count
-    // Lets user pick their nearest departure airport on arrival
     return `https://www.kayak.com/flights/anywhere-${iata}/${dep}/${ret}/${pax}adults?sort=bestflight_a`;
   }
 
@@ -297,7 +301,9 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
               >
                 <Feather name="external-link" size={17} color={C.white} />
                 <Text style={styles.bookText}>
-                  Book Flights · {depShort} – {retShort} · {goal.travelers} {goal.travelers === 1 ? "traveler" : "travelers"}
+                  {goal.destination.toLowerCase().includes("paris")
+                    ? "Transfer Points to Flying Blue & Book with Air France"
+                    : `Book Flights · ${depShort} – ${retShort} · ${goal.travelers} ${goal.travelers === 1 ? "traveler" : "travelers"}`}
                 </Text>
               </LinearGradient>
             </Pressable>
