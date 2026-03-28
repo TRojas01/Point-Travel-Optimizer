@@ -1,8 +1,11 @@
 import { Feather } from "@expo/vector-icons";
-import React from "react";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import React, { useState } from "react";
 import {
   Dimensions,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,9 +17,9 @@ import { CardDisplay } from "@/components/CardDisplay";
 import { DealCard } from "@/components/DealCard";
 import { GoalCard } from "@/components/GoalCard";
 import { SectionHeader } from "@/components/SectionHeader";
+import SmartPaySheet from "@/components/SmartPaySheet";
 import Colors from "@/constants/colors";
 import { useApp } from "@/context/AppContext";
-import { router } from "expo-router";
 
 const C = Colors.light;
 const { width } = Dimensions.get("window");
@@ -24,6 +27,7 @@ const { width } = Dimensions.get("window");
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { cards, goals, deals, totalPoints, totalValue, toggleDeal } = useApp();
+  const [smartPayVisible, setSmartPayVisible] = useState(false);
 
   const topCard = cards[0];
   const activeDeals = deals.filter(d => d.isActive).slice(0, 2);
@@ -31,6 +35,7 @@ export default function HomeScreen() {
   const topPaddingWeb = Platform.OS === "web" ? 67 : 0;
 
   return (
+    <>
     <ScrollView
       style={styles.container}
       contentContainerStyle={[
@@ -81,6 +86,32 @@ export default function HomeScreen() {
           <Text style={styles.statLabel}>Active Deals</Text>
         </View>
       </View>
+
+      {/* Smart Pay Button */}
+      <Pressable
+        style={styles.smartPayBtn}
+        onPress={() => setSmartPayVisible(true)}
+      >
+        <LinearGradient
+          colors={[C.navy, "#1a3a6e"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.smartPayGradient}
+        >
+          <View style={styles.smartPayLeft}>
+            <View style={styles.smartPayIcon}>
+              <Feather name="zap" size={20} color={C.gold} />
+            </View>
+            <View>
+              <Text style={styles.smartPayTitle}>Smart Pay</Text>
+              <Text style={styles.smartPaySub}>Auto-picks best card for max points</Text>
+            </View>
+          </View>
+          <View style={styles.smartPayArrow}>
+            <Feather name="chevron-up" size={20} color="rgba(255,255,255,0.6)" />
+          </View>
+        </LinearGradient>
+      </Pressable>
 
       {/* AI Recommendation */}
       <View style={styles.aiCard}>
@@ -150,6 +181,12 @@ export default function HomeScreen() {
         </>
       )}
     </ScrollView>
+    <SmartPaySheet
+      visible={smartPayVisible}
+      onClose={() => setSmartPayVisible(false)}
+      cards={cards}
+    />
+    </>
   );
 }
 
@@ -329,5 +366,57 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: C.gray700,
     flex: 1,
+  },
+  smartPayBtn: {
+    marginHorizontal: 24,
+    marginBottom: 16,
+    borderRadius: 20,
+    overflow: "hidden",
+    ...Platform.select({
+      ios: { shadowColor: C.navy, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 16 },
+      android: { elevation: 6 },
+      web: { boxShadow: "0 6px 24px rgba(10,22,40,0.3)" },
+    }),
+  },
+  smartPayGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  smartPayLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  smartPayIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: C.gold + "44",
+  },
+  smartPayTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 17,
+    color: C.white,
+  },
+  smartPaySub: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: "rgba(255,255,255,0.6)",
+    marginTop: 2,
+  },
+  smartPayArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
