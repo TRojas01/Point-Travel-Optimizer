@@ -85,7 +85,6 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
 
   const [selectedCategory, setSelectedCategory] = useState(MERCHANT_CATEGORIES[0]);
   const [amountText, setAmountText] = useState("100");
-  const [confirmed, setConfirmed] = useState(false);
 
   const amount = parseFloat(amountText.replace(/[^0-9.]/g, "")) || 0;
   const results = calcResults(cards, selectedCategory.cardKey, amount);
@@ -95,7 +94,6 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
 
   useEffect(() => {
     if (visible) {
-      setConfirmed(false);
       Animated.parallel([
         Animated.spring(slideAnim, {
           toValue: 0,
@@ -127,10 +125,8 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
 
   function handleConfirm() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setConfirmed(true);
     setTimeout(() => {
       onClose();
-      setConfirmed(false);
     }, 1800);
   }
 
@@ -175,19 +171,8 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {confirmed ? (
-              <View style={styles.successState}>
-                <View style={styles.successCircle}>
-                  <Feather name="check" size={40} color={C.white} />
-                </View>
-                <Text style={styles.successTitle}>Payment Confirmed!</Text>
-                <Text style={styles.successSub}>
-                  Using {bestCard?.card.name} — earning {bestCard?.pointsEarned.toLocaleString()} pts
-                </Text>
-              </View>
-            ) : (
-              <>
-                {/* Amount Input */}
+            <>
+              {/* Amount Input */}
                 <View style={styles.amountSection}>
                   <Text style={styles.sectionLabel}>Purchase Amount</Text>
                   <View style={styles.amountRow}>
@@ -296,31 +281,7 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
                   </View>
                 )}
 
-                {/* Confirm Button */}
-                <View style={styles.footer}>
-                  <Pressable
-                    style={[styles.confirmBtn, !bestCard && styles.confirmBtnDisabled]}
-                    onPress={handleConfirm}
-                    disabled={!bestCard || amount === 0}
-                  >
-                    <LinearGradient
-                      colors={[C.navy, "#4a0009"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.confirmGradient}
-                    >
-                      <Feather name="zap" size={18} color={C.gold} />
-                      <Text style={styles.confirmText}>
-                        Pay ${amount > 0 ? amount.toFixed(2) : "0.00"} with {bestCard?.card.issuer ?? "Best Card"}
-                      </Text>
-                    </LinearGradient>
-                  </Pressable>
-                  <Text style={styles.footerNote}>
-                    Earns up to {bestCard?.pointsEarned.toLocaleString() ?? "0"} pts • ${bestCard?.cashValue.toFixed(2) ?? "0.00"} in value
-                  </Text>
-                </View>
-              </>
-            )}
+            </>
           </ScrollView>
         </Animated.View>
       </View>
@@ -600,61 +561,5 @@ const styles = StyleSheet.create({
   },
   cardListValueBest: {
     color: C.gold,
-  },
-  footer: {
-    padding: 20,
-    paddingTop: 24,
-    gap: 10,
-  },
-  confirmBtn: {
-    borderRadius: 18,
-    overflow: "hidden",
-  },
-  confirmBtnDisabled: {
-    opacity: 0.5,
-  },
-  confirmGradient: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 18,
-    paddingHorizontal: 24,
-  },
-  confirmText: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 17,
-    color: C.white,
-  },
-  footerNote: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 12,
-    color: C.gray400,
-    textAlign: "center",
-  },
-  successState: {
-    alignItems: "center",
-    paddingVertical: 60,
-    gap: 16,
-  },
-  successCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: C.green,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  successTitle: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 24,
-    color: C.gray900,
-  },
-  successSub: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
-    color: C.gray500,
-    textAlign: "center",
-    paddingHorizontal: 40,
   },
 });
