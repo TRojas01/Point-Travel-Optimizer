@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   Dimensions,
   Platform,
   Pressable,
@@ -14,7 +15,6 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CardDisplay } from "@/components/CardDisplay";
-import { DealCard } from "@/components/DealCard";
 import { GoalCard } from "@/components/GoalCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import SmartPaySheet from "@/components/SmartPaySheet";
@@ -24,14 +24,88 @@ import { useApp } from "@/context/AppContext";
 const C = Colors.light;
 const { width } = Dimensions.get("window");
 
+const AI_NOTIFICATIONS = [
+  {
+    id: "n1",
+    icon: "trending-up" as const,
+    title: "30% Transfer Bonus — Act Now!",
+    body: "Chase is offering a 30% bonus to United MileagePlus. Transfer 50K pts → 65K miles. Perfect for your Tokyo trip.",
+    action: "View Transfer",
+    route: "/(tabs)/deals" as const,
+    color: C.navy,
+  },
+  {
+    id: "n2",
+    icon: "star" as const,
+    title: "Maldives Deal Alert!",
+    body: "Amex Platinum has 5x points on Emirates flights this week. Book now and earn 41,000 pts toward your Maldives goal.",
+    action: "Book Flights",
+    route: "/(tabs)/travel" as const,
+    color: C.gold,
+  },
+  {
+    id: "n3",
+    icon: "zap" as const,
+    title: "You're Ready for Maldives!",
+    body: "Your 253,850 pts exceeds the 200,000 needed. Redeem through Amex Travel for maximum value.",
+    action: "Redeem Now",
+    route: "/(tabs)/travel" as const,
+    color: C.green,
+  },
+];
+
+function AiNotificationBanner() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const slideAnim = useRef(new Animated.Value(0)).current;
+  const isWeb = Platform.OS === "web";
+
+  const active = AI_NOTIFICATIONS.filter(n => !dismissed.has(n.id));
+  const notif = active[currentIndex % Math.max(active.length, 1)];
+
+  useEffect(() => {
+    if (active.length === 0) return;
+    const timer = setInterval(() => {
+      Animated.sequence([
+        Animated.timing(slideAnim, { toValue: -10, duration: 150, useNativeDriver: !isWeb }),
+        Animated.timing(slideAnim, { toValue: 0, duration: 200, useNativeDriver: !isWeb }),
+      ]).start();
+      setCurrentIndex(i => (i + 1) % active.length);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [active.length]);
+
+  if (!notif || active.length === 0) return null;
+
+  return (
+    <Animated.View style={[styles.notifBanner, { transform: [{ translateY: slideAnim }] }]}>
+      <View style={[styles.notifIconWrap, { backgroundColor: notif.color + "18" }]}>
+        <Feather name={notif.icon} size={16} color={notif.color} />
+      </View>
+      <View style={styles.notifContent}>
+        <Text style={styles.notifTitle} numberOfLines={1}>{notif.title}</Text>
+        <Text style={styles.notifBody} numberOfLines={2}>{notif.body}</Text>
+        <TouchableOpacity onPress={() => router.push(notif.route)}>
+          <Text style={[styles.notifAction, { color: notif.color }]}>{notif.action} →</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity
+        style={styles.notifDismiss}
+        onPress={() => setDismissed(prev => new Set([...prev, notif.id]))}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <Feather name="x" size={14} color={C.gray400} />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { cards, goals, deals, totalPoints, totalValue, toggleDeal } = useApp();
+  const { cards, goals, totalPoints, totalValue } = useApp();
   const [smartPayVisible, setSmartPayVisible] = useState(false);
 
   const topCard = cards[0];
-  const activeDeals = deals.filter(d => d.isActive).slice(0, 2);
-
   const topPaddingWeb = Platform.OS === "web" ? 67 : 0;
 
   return (
@@ -81,9 +155,9 @@ export default function HomeScreen() {
           <Text style={styles.statLabel}>Goals</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: C.green + "10" }]}>
-          <Feather name="zap" size={20} color={C.green} />
-          <Text style={styles.statValue}>{deals.filter(d => d.isActive).length}</Text>
-          <Text style={styles.statLabel}>Active Deals</Text>
+          <Feather name="star" size={20} color={C.green} />
+          <Text style={styles.statValue}>{Math.round(totalPoints / 1000)}K</Text>
+          <Text style={styles.statLabel}>Total Pts</Text>
         </View>
       </View>
 
@@ -113,23 +187,8 @@ export default function HomeScreen() {
         </LinearGradient>
       </Pressable>
 
-      {/* AI Recommendation */}
-      <View style={styles.aiCard}>
-        <View style={styles.aiHeader}>
-          <View style={styles.aiBadge}>
-            <Feather name="zap" size={12} color={C.gold} />
-            <Text style={styles.aiBadgeText}>AI Tip</Text>
-          </View>
-        </View>
-        <Text style={styles.aiTitle}>Transfer Points Now</Text>
-        <Text style={styles.aiBody}>
-          Chase is offering a 30% bonus transferring to United MileagePlus this month. Transfer 50,000 points for 65,000 miles — perfect for your Tokyo trip.
-        </Text>
-        <TouchableOpacity style={styles.aiCta} onPress={() => router.push("/(tabs)/deals")}>
-          <Text style={styles.aiCtaText}>View Transfer Deal</Text>
-          <Feather name="arrow-right" size={14} color={C.navy} />
-        </TouchableOpacity>
-      </View>
+      {/* AI Notification Banner */}
+      <AiNotificationBanner />
 
       {/* Top Card */}
       {topCard && (
@@ -160,22 +219,6 @@ export default function HomeScreen() {
           <View style={{ paddingHorizontal: 24 }}>
             {goals.slice(0, 2).map(goal => (
               <GoalCard key={goal.id} goal={goal} onPress={() => router.push("/(tabs)/travel")} />
-            ))}
-          </View>
-        </>
-      )}
-
-      {/* Active Deals */}
-      {activeDeals.length > 0 && (
-        <>
-          <SectionHeader
-            title="Active Deals"
-            action="See All"
-            onAction={() => router.push("/(tabs)/deals")}
-          />
-          <View style={{ paddingHorizontal: 24 }}>
-            {activeDeals.map(deal => (
-              <DealCard key={deal.id} deal={deal} onToggle={() => toggleDeal(deal.id)} />
             ))}
           </View>
         </>
@@ -298,75 +341,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: C.gray500,
   },
-  aiCard: {
-    marginHorizontal: 24,
-    marginBottom: 24,
-    backgroundColor: C.white,
-    borderRadius: 18,
-    padding: 20,
-    borderWidth: 1.5,
-    borderColor: C.gold + "30",
-    ...Platform.select({
-      ios: { shadowColor: C.gold, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12 },
-      android: { elevation: 4 },
-      web: { boxShadow: "0 4px 20px rgba(212,175,55,0.15)" },
-    }),
-  },
-  aiHeader: { flexDirection: "row", marginBottom: 10 },
-  aiBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: C.gold + "18",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  aiBadgeText: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 11,
-    color: C.gold,
-    letterSpacing: 0.5,
-  },
-  aiTitle: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 17,
-    color: C.gray900,
-    marginBottom: 8,
-  },
-  aiBody: {
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    color: C.gray500,
-    lineHeight: 21,
-    marginBottom: 14,
-  },
-  aiCta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  aiCtaText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 14,
-    color: C.navy,
-  },
-  recBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: C.gold + "12",
-    borderRadius: 10,
-  },
-  recText: {
-    fontFamily: "Inter_500Medium",
-    fontSize: 13,
-    color: C.gray700,
-    flex: 1,
-  },
   smartPayBtn: {
     marginHorizontal: 24,
     marginBottom: 16,
@@ -418,5 +392,71 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  notifBanner: {
+    marginHorizontal: 24,
+    marginBottom: 20,
+    backgroundColor: C.white,
+    borderRadius: 18,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: C.gray100,
+    ...Platform.select({
+      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12 },
+      android: { elevation: 3 },
+      web: { boxShadow: "0 4px 16px rgba(0,0,0,0.08)" },
+    }),
+  },
+  notifIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  notifContent: {
+    flex: 1,
+    gap: 3,
+  },
+  notifTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 14,
+    color: C.gray900,
+  },
+  notifBody: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    color: C.gray500,
+    lineHeight: 18,
+  },
+  notifAction: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    marginTop: 4,
+  },
+  notifDismiss: {
+    padding: 4,
+    flexShrink: 0,
+  },
+  recBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: C.gold + "12",
+    borderRadius: 10,
+  },
+  recText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    color: C.gray700,
+    flex: 1,
   },
 });
