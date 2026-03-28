@@ -25,13 +25,25 @@ const POINT_VALUES: Record<string, number> = {
   Miles: 0.017,
 };
 
-const BOOKING_URLS: Record<string, string> = {
-  "Maldives": "https://www.google.com/travel/flights?q=flights+to+maldives",
-  "Tokyo, Japan": "https://www.google.com/travel/flights?q=flights+to+tokyo",
-  "Paris, France": "https://www.google.com/travel/flights?q=flights+to+paris",
-  "Bali, Indonesia": "https://www.google.com/travel/flights?q=flights+to+bali",
-  "Rome, Italy": "https://www.google.com/travel/flights?q=flights+to+rome",
-  "New York, USA": "https://www.google.com/travel/flights?q=flights+to+new+york",
+const AIRPORT_CODES: Record<string, string> = {
+  "Tokyo": "TYO",
+  "Paris": "PAR",
+  "Maldives": "MLE",
+  "Bali": "DPS",
+  "Rome": "FCO",
+  "New York": "NYC",
+  "London": "LON",
+  "Dubai": "DXB",
+  "Bangkok": "BKK",
+  "Singapore": "SIN",
+  "Sydney": "SYD",
+  "Barcelona": "BCN",
+  "Amsterdam": "AMS",
+  "Cancun": "CUN",
+  "Miami": "MIA",
+  "Los Angeles": "LAX",
+  "Chicago": "CHI",
+  "San Francisco": "SFO",
 };
 
 const DEST_IMAGES: Record<string, string> = {
@@ -50,12 +62,32 @@ function getDestImage(destination: string): string | undefined {
   return match ? DEST_IMAGES[match] : undefined;
 }
 
-function getBookingUrl(destination: string): string {
-  const match = Object.keys(BOOKING_URLS).find(k =>
+function getAirportCode(destination: string): string | null {
+  const city = Object.keys(AIRPORT_CODES).find(k =>
     destination.toLowerCase().includes(k.toLowerCase())
   );
-  if (match) return BOOKING_URLS[match];
-  return `https://www.google.com/travel/flights?q=${encodeURIComponent(`flights to ${destination}`)}`;
+  return city ? AIRPORT_CODES[city] : null;
+}
+
+function buildBookingUrl(goal: TravelGoal): string {
+  const iata = getAirportCode(goal.destination);
+  const dep = goal.departureDate; // YYYY-MM-DD
+  const ret = goal.returnDate;   // YYYY-MM-DD
+  const pax = goal.travelers;
+
+  if (iata) {
+    // Kayak deep-link with destination IATA code, exact dates and passenger count
+    // Lets user pick their nearest departure airport on arrival
+    return `https://www.kayak.com/flights/anywhere-${iata}/${dep}/${ret}/${pax}adults?sort=bestflight_a`;
+  }
+
+  // Fallback: Google Flights with dates and traveler count in the query
+  const depDate = new Date(dep + "T12:00:00");
+  const retDate = new Date(ret + "T12:00:00");
+  const depFmt = depDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const retFmt = retDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const q = `roundtrip flights to ${goal.destination} departing ${depFmt} returning ${retFmt} ${pax} passengers`;
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(q)}&hl=en&gl=us&curr=USD`;
 }
 
 interface CardRank {
@@ -96,7 +128,9 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
   const progress = Math.min(1, goal.currentPoints / goal.pointsNeeded);
   const depDate = new Date(goal.departureDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const retDate = new Date(goal.returnDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  const bookingUrl = getBookingUrl(goal.destination);
+  const bookingUrl = buildBookingUrl(goal);
+  const depShort = new Date(goal.departureDate + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const retShort = new Date(goal.returnDate + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const destImgUrl = getDestImage(goal.destination);
 
   const statusLabel = goal.status === "ready" ? "Ready to Book" : goal.status === "on-track" ? "On Track" : "Planning";
@@ -262,7 +296,9 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
                 style={styles.bookGrad}
               >
                 <Feather name="external-link" size={17} color={C.white} />
-                <Text style={styles.bookText}>Search Flights on Google</Text>
+                <Text style={styles.bookText}>
+                  Book Flights · {depShort} – {retShort} · {goal.travelers} {goal.travelers === 1 ? "traveler" : "travelers"}
+                </Text>
               </LinearGradient>
             </Pressable>
             {best && (
