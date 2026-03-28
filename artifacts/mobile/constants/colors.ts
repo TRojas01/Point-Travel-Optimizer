@@ -4,18 +4,18 @@ const gold = "#e1c2c5";
 const goldLight = "#fedee1";
 const cream = "#fedee1";
 const white = "#FFFFFF";
-const gray50 = "#fdf4f5";
-const gray100 = "#fedee1";
+const gray50 = "#f9f7f7";
+const gray100 = "#f0e8e9";
 const gray200 = "#e1c2c5";
 const gray400 = "#9CA3AF";
 const gray500 = "#6B7280";
 const gray700 = "#374151";
 const gray900 = "#111827";
-const green = "#10B981";
-const greenLight = "#D1FAE5";
+const green = "#a13751";
+const greenLight = "#f5dce0";
 const red = "#70020f";
 const redLight = "#fedee1";
-const orange = "#a13751";
+const orange = "#D97706";
 
 export default {
   light: {
