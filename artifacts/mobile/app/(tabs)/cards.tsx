@@ -23,12 +23,12 @@ const C = Colors.light;
 const { width } = Dimensions.get("window");
 
 const issuers = [
-  { name: "Chase", color: "#003087" },
-  { name: "American Express", color: "#2E77BC" },
-  { name: "Capital One", color: "#CC0000" },
-  { name: "Citi", color: "#056DAE" },
-  { name: "Bank of America", color: "#E31837" },
-  { name: "Discover", color: "#F76F20" },
+  { name: "Chase", color: "#0F2044", gradients: ["#0F2044", "#1a3a6e", "#0d1f40"] },
+  { name: "American Express", color: "#6B6B6B", gradients: ["#5A5A5A", "#A0A0A0", "#404040"] },
+  { name: "Capital One", color: "#1a0033", gradients: ["#1a0033", "#3d1a6e", "#0d0020"] },
+  { name: "Citi", color: "#003B70", gradients: ["#003B70", "#0066CC", "#001F3F"] },
+  { name: "Bank of America", color: "#8B0000", gradients: ["#8B0000", "#CC2200", "#5C0000"] },
+  { name: "Discover", color: "#1B3A5C", gradients: ["#1B3A5C", "#2E6DB4", "#0F2236"] },
 ];
 
 const programs = [
@@ -63,7 +63,10 @@ export default function CardsScreen() {
       points: parseInt(form.points) || 0,
       pointsProgram: form.pointsProgram,
       color: issuerData?.color ?? C.navy,
+      gradients: issuerData?.gradients ?? [C.navy, C.navyLight, C.navy],
       lastFour: form.lastFour.slice(-4),
+      holderName: "Card Holder",
+      expiry: "12/28",
       monthlySpend: 0,
       annualFee: 0,
       categories: { travel: 1, dining: 1, groceries: 1, gas: 1, other: 1 },

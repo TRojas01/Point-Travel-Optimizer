@@ -9,7 +9,10 @@ export interface CreditCard {
   points: number;
   pointsProgram: string;
   color: string;
+  gradients?: string[];
   lastFour: string;
+  holderName?: string;
+  expiry?: string;
   monthlySpend: number;
   annualFee: number;
   categories: {
@@ -75,39 +78,48 @@ const STORAGE_KEY = "@pointswise_data";
 const defaultCards: CreditCard[] = [
   {
     id: "1",
-    name: "Chase Sapphire Reserve",
+    name: "Sapphire Reserve",
     issuer: "Chase",
     network: "visa",
     points: 87450,
     pointsProgram: "Ultimate Rewards",
     color: "#1a1a2e",
+    gradients: ["#0F2044", "#1a3a6e", "#0d1f40"],
     lastFour: "4829",
+    holderName: "Alex Johnson",
+    expiry: "09/27",
     monthlySpend: 3200,
     annualFee: 550,
     categories: { travel: 3, dining: 3, groceries: 1, gas: 1, other: 1 },
   },
   {
     id: "2",
-    name: "Amex Platinum",
+    name: "Platinum Card",
     issuer: "American Express",
     network: "amex",
     points: 124300,
     pointsProgram: "Membership Rewards",
     color: "#8B7355",
+    gradients: ["#6B6B6B", "#A8A8A8", "#4A4A4A"],
     lastFour: "2047",
+    holderName: "Alex Johnson",
+    expiry: "03/28",
     monthlySpend: 5800,
     annualFee: 695,
     categories: { travel: 5, dining: 4, groceries: 1, gas: 1, other: 1 },
   },
   {
     id: "3",
-    name: "Capital One Venture X",
+    name: "Venture X",
     issuer: "Capital One",
-    network: "visa",
+    network: "mastercard",
     points: 42100,
     pointsProgram: "Miles",
-    color: "#CC0000",
+    color: "#1a0033",
+    gradients: ["#1a0033", "#3d1a6e", "#0d0020"],
     lastFour: "7391",
+    holderName: "Alex Johnson",
+    expiry: "11/26",
     monthlySpend: 1800,
     annualFee: 395,
     categories: { travel: 2, dining: 2, groceries: 1.5, gas: 2, other: 2 },
