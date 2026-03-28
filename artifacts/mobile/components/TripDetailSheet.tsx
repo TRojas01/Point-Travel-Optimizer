@@ -77,7 +77,7 @@ function buildBookingUrl(goal: TravelGoal): string {
 
   // Paris → Air France Flying Blue award booking
   if (dest.includes("paris")) {
-    return `https://www.airfrance.us/en/common/booking/booking.do?bookingFlow=REWARD&origin=US&destination=CDG&departure=${dep}&return=${ret}&adult=${pax}&cabin=M`;
+    return `https://wwws.airfrance.us/search/open-dates/0`;
   }
 
   const iata = getAirportCode(goal.destination);
