@@ -46,7 +46,7 @@ const AI_NOTIFICATIONS = [
     title: "30% Transfer Bonus",
     body: "Chase → United MileagePlus. Transfer 50K pts for 65K miles. Perfect for Tokyo.",
     action: "View Deal",
-    route: "/(tabs)/deals" as const,
+    route: "/(tabs)/travel" as const,
     accent: C.navy,
   },
   {

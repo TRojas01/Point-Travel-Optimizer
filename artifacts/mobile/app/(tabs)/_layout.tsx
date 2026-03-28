@@ -26,10 +26,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "airplane", selected: "airplane" }} />
         <Label>Travel</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="deals">
-        <Icon sf={{ default: "tag", selected: "tag.fill" }} />
-        <Label>Deals</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="chat">
         <Icon sf={{ default: "message", selected: "message.fill" }} />
         <Label>AI Chat</Label>
@@ -122,15 +118,7 @@ function ClassicTabLayout() {
       />
       <Tabs.Screen
         name="deals"
-        options={{
-          title: "Deals",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="tag" tintColor={color} size={24} />
-            ) : (
-              <Feather name="tag" size={22} color={color} />
-            ),
-        }}
+        options={{ href: null }}
       />
       <Tabs.Screen
         name="chat"
