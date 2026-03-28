@@ -118,7 +118,7 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
             {destImgUrl ? (
               <Image source={{ uri: destImgUrl }} style={styles.heroImage} resizeMode="cover" />
             ) : (
-              <LinearGradient colors={[C.navy, "#1a3a6e"]} style={styles.heroImage} />
+              <LinearGradient colors={[C.navy, "#4a0009"]} style={styles.heroImage} />
             )}
             <LinearGradient
               colors={["rgba(0,0,0,0.0)", "rgba(0,0,0,0.65)"]}
@@ -256,7 +256,7 @@ export default function TripDetailSheet({ goal, cards, onClose }: Props) {
             {/* Book button */}
             <Pressable style={styles.bookBtn} onPress={handleBook}>
               <LinearGradient
-                colors={[C.navy, "#1a3a6e"]}
+                colors={[C.navy, "#4a0009"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.bookGrad}

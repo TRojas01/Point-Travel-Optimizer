@@ -132,7 +132,7 @@ function GoalMiniCard({ goal, onPress }: { goal: TravelGoal; onPress: () => void
         {imgUrl ? (
           <Image source={{ uri: imgUrl }} style={styles.miniGoalImage} resizeMode="cover" />
         ) : (
-          <LinearGradient colors={[C.navy, "#1a3a6e"]} style={styles.miniGoalImage} />
+          <LinearGradient colors={[C.navy, "#4a0009"]} style={styles.miniGoalImage} />
         )}
       </View>
       <View style={styles.miniGoalInfo}>
@@ -182,7 +182,7 @@ export default function HomeScreen() {
 
         {/* Hero Points Card */}
         <LinearGradient
-          colors={[C.navy, "#0f2550"]}
+          colors={[C.navy, "#4a0009"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
@@ -347,8 +347,8 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: 90,
-    backgroundColor: "#70020f",
-    opacity: 0.35,
+    backgroundColor: "#ffffff",
+    opacity: 0.07,
     top: -60,
     right: -40,
   },
@@ -357,8 +357,8 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: "#a13751",
-    opacity: 0.4,
+    backgroundColor: "#fedee1",
+    opacity: 0.12,
     top: 20,
     right: 40,
   },
@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: "#fedee1",
-    opacity: 0.12,
+    backgroundColor: "#ffffff",
+    opacity: 0.09,
     top: -10,
     right: 100,
   },
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: "#e1c2c5",
-    opacity: 0.2,
+    opacity: 0.25,
     top: 55,
     right: 20,
   },
@@ -388,8 +388,8 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 100,
     borderWidth: 28,
-    borderColor: "#a13751",
-    opacity: 0.18,
+    borderColor: "#fedee1",
+    opacity: 0.14,
     bottom: -100,
     right: -60,
   },

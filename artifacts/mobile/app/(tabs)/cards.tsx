@@ -23,7 +23,7 @@ const C = Colors.light;
 const { width } = Dimensions.get("window");
 
 const issuers = [
-  { name: "Chase", color: "#0F2044", gradients: ["#0F2044", "#1a3a6e", "#0d1f40"] },
+  { name: "Chase", color: "#70020f", gradients: ["#70020f", "#a13751", "#4a0009"] },
   { name: "American Express", color: "#6B6B6B", gradients: ["#5A5A5A", "#A0A0A0", "#404040"] },
   { name: "Capital One", color: "#1a0033", gradients: ["#1a0033", "#3d1a6e", "#0d0020"] },
   { name: "Citi", color: "#003B70", gradients: ["#003B70", "#0066CC", "#001F3F"] },

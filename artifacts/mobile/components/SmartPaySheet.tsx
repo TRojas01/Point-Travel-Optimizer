@@ -304,7 +304,7 @@ export default function SmartPaySheet({ visible, onClose, cards }: SmartPaySheet
                     disabled={!bestCard || amount === 0}
                   >
                     <LinearGradient
-                      colors={[C.navy, "#1a3a6e"]}
+                      colors={[C.navy, "#4a0009"]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 0 }}
                       style={styles.confirmGradient}

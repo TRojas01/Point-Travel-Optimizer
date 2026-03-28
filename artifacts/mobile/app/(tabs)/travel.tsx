@@ -82,7 +82,7 @@ function GoalRow({ goal, onPress, onRemove }: { goal: TravelGoal; onPress: () =>
         {imgUrl ? (
           <Image source={{ uri: imgUrl }} style={styles.goalImage} resizeMode="cover" />
         ) : (
-          <LinearGradient colors={[C.navy, "#1a3a6e"]} style={styles.goalImage}>
+          <LinearGradient colors={[C.navy, "#4a0009"]} style={styles.goalImage}>
             <Feather name="map-pin" size={22} color="rgba(255,255,255,0.5)" />
           </LinearGradient>
         )}
